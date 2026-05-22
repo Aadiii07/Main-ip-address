@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 transition-colors duration-300;
+  }
+  
+  .dark body {
+    @apply bg-dark-bg text-slate-100;
+  }
+}
+
+@layer components {
+  /* Glassmorphism utility */
+  .glass {
+    @apply bg-white/70 backdrop-blur-md border border-white/20 shadow-lg;
+  }
+  
+  .dark .glass {
+    @apply bg-dark-surface/60 backdrop-blur-md border border-slate-700/50 shadow-2xl;
+  }
+  
+  /* Input fields */
+  .input-field {
+    @apply w-full px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-brand-light focus:ring-2 focus:ring-brand-light/20 outline-none transition-all duration-200 text-slate-800 placeholder-slate-400;
+  }
+  
+  .dark .input-field {
+    @apply bg-slate-800/80 border-slate-700 text-slate-100 placeholder-slate-500 focus:border-brand-light focus:ring-brand-light/30;
+  }
+  
+  /* Buttons */
+  .btn-primary {
+    @apply px-6 py-3 rounded-xl bg-brand hover:bg-brand-dark text-white font-medium transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 flex items-center justify-center gap-2;
+  }
+  
+  .btn-icon {
+    @apply p-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 transition-all duration-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 active:scale-95;
+  }
+}
+
+/* Ensure map container takes up full space */
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  border-radius: 0.75rem;
+  z-index: 10;
+}
