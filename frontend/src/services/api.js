@@ -8,9 +8,9 @@ export const fetchIpIntelligence = async (ip = '') => {
     return response.data;
   } catch (error) {
     if (error.response) {
-      throw new Error(error.response.data.message || 'Failed to fetch IP data');
+      throw new Error(error.response.data.message || 'Failed to fetch IP data', { cause: error });
     }
-    throw new Error('Network error. Is the backend running?');
+    throw new Error('Network error. Is the backend running?', { cause: error });
   }
 };
 
@@ -20,9 +20,9 @@ export const resolveDomain = async (domain) => {
     return response.data;
   } catch (error) {
     if (error.response) {
-      throw new Error(error.response.data.message || 'Failed to resolve domain');
+      throw new Error(error.response.data.message || 'Failed to resolve domain', { cause: error });
     }
-    throw new Error('Network error. Is the backend running?');
+    throw new Error('Network error. Is the backend running?', { cause: error });
   }
 };
 
@@ -36,8 +36,8 @@ export const sendChatMessage = async (message, history, contextData) => {
     return response.data;
   } catch (error) {
     if (error.response) {
-      throw new Error(error.response.data.message || 'Failed to communicate with AI Assistant');
+      throw new Error(error.response.data.message || 'Failed to communicate with AI Assistant', { cause: error });
     }
-    throw new Error('Network error. Is the backend running?');
+    throw new Error('Network error. Is the backend running?', { cause: error });
   }
 };

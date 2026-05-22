@@ -1,23 +1,22 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 import { MapPin, Globe, Clock, Building, ShieldAlert, Navigation } from 'lucide-react';
 
+const InfoItem = ({ icon: Icon, label, value }) => (
+  <div className="flex items-start gap-4 p-4 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
+    <div className="p-2 bg-brand/10 dark:bg-brand/20 rounded-lg text-brand-DEFAULT dark:text-brand-light mt-1">
+      <Icon size={20} />
+    </div>
+    <div>
+      <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">{label}</p>
+      <p className="text-base font-semibold text-slate-800 dark:text-slate-100 mt-1 break-all">
+        {value || 'N/A'}
+      </p>
+    </div>
+  </div>
+);
+
 const ResultsCard = ({ data }) => {
   if (!data) return null;
-
-  const InfoItem = ({ icon: Icon, label, value }) => (
-    <div className="flex items-start gap-4 p-4 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
-      <div className="p-2 bg-brand/10 dark:bg-brand/20 rounded-lg text-brand-DEFAULT dark:text-brand-light mt-1">
-        <Icon size={20} />
-      </div>
-      <div>
-        <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">{label}</p>
-        <p className="text-base font-semibold text-slate-800 dark:text-slate-100 mt-1 break-all">
-          {value || 'N/A'}
-        </p>
-      </div>
-    </div>
-  );
 
   return (
     <motion.div

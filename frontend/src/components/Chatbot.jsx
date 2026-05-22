@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, X, Send, Trash2, Loader2, Bot } from 'lucide-react';
+import { MessageSquare, X, Send, Trash2, Bot } from 'lucide-react';
 import { useChatbot } from '../hooks/useChatbot';
 import clsx from 'clsx';
 

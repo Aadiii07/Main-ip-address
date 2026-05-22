@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Header from './components/Header';
 import ParticlesBackground from './components/ParticlesBackground';
 import SearchBar from './components/SearchBar';
@@ -7,6 +7,12 @@ import MapSection from './components/MapSection';
 import HamburgerMenu from './components/HamburgerMenu';
 import Chatbot from './components/Chatbot';
 import { fetchIpIntelligence, resolveDomain } from './services/api';
+
+// Helper to detect domain strings
+const isDomain = (query) => {
+  const domainRegex = /^[a-zA-Z0-9][a-zA-Z0-9-]{1,61}[a-zA-Z0-9](?:\.[a-zA-Z]{2,})+$/;
+  return domainRegex.test(query) && !/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(query);
+};
 
 function App() {
   const [darkMode, setDarkMode] = useState(() => {
@@ -20,7 +26,17 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [data, setData] = useState(null);
-  const [history, setHistory] = useState([]);
+  const [history, setHistory] = useState(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        const saved = localStorage.getItem('searchHistory');
+        return saved ? JSON.parse(saved) : [];
+      }
+    } catch (err) {
+      console.error('Failed to parse history', err);
+    }
+    return [];
+  });
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const clearHistory = () => {
@@ -39,29 +55,8 @@ function App() {
     }
   }, [darkMode]);
 
-  useEffect(() => {
-    // Load history from local storage
-    const savedHistory = localStorage.getItem('searchHistory');
-    if (savedHistory) {
-      try {
-        setHistory(JSON.parse(savedHistory));
-      } catch (e) {
-        console.error('Failed to parse history');
-      }
-    }
-    
-    // Auto-fetch user's IP on load
-    handleSearch('');
-  }, []);
-
-  const toggleDarkMode = () => setDarkMode(prev => !prev);
-
-  const isDomain = (query) => {
-    const domainRegex = /^[a-zA-Z0-9][a-zA-Z0-9-]{1,61}[a-zA-Z0-9](?:\.[a-zA-Z]{2,})+$/;
-    return domainRegex.test(query) && !/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(query);
-  };
-
-  const handleSearch = async (query) => {
+  // Auto-fetch user's IP on initial mount
+  const handleSearch = useCallback(async (query) => {
     setIsLoading(true);
     setError(null);
     setData(null);
@@ -120,7 +115,15 @@ function App() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => handleSearch(''), 0);
+    return () => clearTimeout(t);
+  }, [handleSearch]);
+
+  const toggleDarkMode = () => setDarkMode(prev => !prev);
+
 
   return (
     <div className="min-h-screen font-sans relative overflow-x-hidden">

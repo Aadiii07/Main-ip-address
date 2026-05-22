@@ -1,4 +1,3 @@
-import React from 'react';
 import { Menu, Activity } from 'lucide-react';
 
 const Header = ({ onMenuClick }) => {

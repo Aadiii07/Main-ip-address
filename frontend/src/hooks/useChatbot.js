@@ -95,6 +95,7 @@ export const useChatbot = (contextData) => {
       typeChar(0);
 
     } catch (error) {
+      console.error('useChatbot processQuery error:', error);
       setIsTyping(false);
       addMessage("Sorry, I'm having trouble connecting to my AI brain right now. Please ensure your backend is running and the GEMINI_API_KEY is configured.", true);
     }

@@ -1,4 +1,3 @@
-import React from 'react';
 import { History, Clock, ChevronRight } from 'lucide-react';
 
 const HistorySidebar = ({ history, onHistoryClick }) => {
