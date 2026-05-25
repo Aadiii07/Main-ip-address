@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { sendChatMessage } from '../services/api';
+import { toast } from 'sonner';
+import { sendChatMessage, getApiError } from '../services/api';
 
 const INITIAL_MESSAGE = {
   id: 'init-1',
@@ -60,44 +61,67 @@ export const useChatbot = (contextData) => {
     scrollToBottom();
 
     try {
-      // Map messages to history format required by backend
-      const history = messagesRef.current.map(msg => ({
-        role: msg.isBot ? 'model' : 'user',
-        text: msg.text
-      }));
+      const history = messagesRef.current
+        .filter((msg) => msg.id !== 'init-1')
+        .filter((msg) => msg.text !== query)
+        .map((msg) => ({
+          role: msg.isBot ? 'model' : 'user',
+          text: msg.text,
+        }));
 
-      // Fetch from backend Gemini API
       const response = await sendChatMessage(query, history, contextData);
-      
+
+      if (response.fallback) {
+        const toastMsg =
+          response.reason === 'quota_exceeded'
+            ? 'AI quota limit reached — showing a simplified response'
+            : response.reason === 'connection_error'
+              ? 'AI assistant connection issue — showing a simplified response'
+              : 'AI assistant is using a simplified response mode';
+        toast.warning(toastMsg, { duration: 5000 });
+      }
+
       const botResponseText = response.text || "I couldn't process that request.";
       const botMessageId = 'bot-' + Date.now().toString();
 
       setIsTyping(false);
 
-      // Typewriter effect
+      if (response.fallback) {
+        addMessage(botResponseText, true, botMessageId);
+        return;
+      }
+
+      // Typewriter effect for live AI responses
       let currentText = '';
       const chars = botResponseText.split('');
-      
+
       const typeChar = (index) => {
         if (index < chars.length) {
           currentText += chars[index];
-          
-          // Determine realistic delay
+
           let delay = 15;
           if (['.', '!', '?'].includes(chars[index])) delay = 300;
           else if ([',', ';'].includes(chars[index])) delay = 100;
-          
+
           addMessage(currentText, true, botMessageId);
           setTimeout(() => typeChar(index + 1), delay);
         }
       };
-      
+
       typeChar(0);
 
     } catch (error) {
       console.error('useChatbot processQuery error:', error);
       setIsTyping(false);
-      addMessage("Sorry, I'm having trouble connecting to my AI brain right now. Please ensure your backend is running and the GEMINI_API_KEY is configured.", true);
+      const msg = getApiError(
+        error,
+        'Unable to reach the chat API. Is the backend running on port 5000?'
+      );
+      toast.error(msg);
+      addMessage(
+        `Connection error: ${msg}. Verify the backend is running and GROQ_API_KEY is set in backend/.env.`,
+        true
+      );
     }
   }, [addMessage, scrollToBottom, contextData]);
 

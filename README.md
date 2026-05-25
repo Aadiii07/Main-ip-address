@@ -1,125 +1,89 @@
 # IP Address Finder
 
-A professional, full-stack IP lookup application with a modern React + Vite frontend and an Express backend.
+Production-grade IP intelligence and cybersecurity analysis platform.
 
-## Overview
+## Architecture
 
-`IP Address Finder` enables users to search for IP addresses and domain names, view location info on a map, and access related lookup data via a clean UI.
+| Layer | Stack |
+|--------|--------|
+| Frontend | React, Vite, Tailwind, Leaflet, Recharts, Sonner |
+| Backend | Node.js, Express, MongoDB, Redis, WebSocket |
+| AI | Google Gemini + OpenAI (user-selectable) |
+| Deploy | Docker, nginx reverse proxy, GitHub Actions CI |
 
-## Key Features
+## Features
 
-- IP address lookup
-- Domain lookup
-- Interactive map display
-- Chat-style insights and history
-- Clean, modern React + Vite frontend
-- Lightweight Express backend API
+- IP/domain intelligence with Redis caching
+- JWT auth (HTTP-only cookies + Bearer fallback)
+- AI threat summaries with provider/model switching
+- PDF report export
+- MongoDB saved reports & search history
+- API analytics dashboard
+- Admin panel & audit logging
+- WebSocket live lookup feed
+- Rate limiting, Helmet, request validation
 
-## Technology Stack
-
-- Frontend: React, Vite, Tailwind CSS, Leaflet, Axios
-- Backend: Node.js, Express, Axios, CORS, dotenv
-- CI: GitHub Actions
-
-## Repository Structure
-
-- `backend/` — Express API server and routes
-- `frontend/` — React application with Vite
-- `.github/workflows/ci.yml` — CI workflow for build and lint checks
-- `.gitignore` — ignore local dependencies, build output, and secrets
-- `backend/.env.example` — environment variable template
-
-## Prerequisites
-
-- Node.js 20+ (recommended)
-- npm 10+ or compatible package manager
-
-## Local Setup
-
-1. Clone the repository:
+## Quick Start (Development)
 
 ```powershell
-git clone https://github.com/<your-user>/<your-repo>.git
-cd "IPAddress Finder"
-```
+# 1. Infrastructure
+docker compose up -d
 
-2. Install root dependencies:
+# 2. Environment
+copy backend\.env.example backend\.env
+# Edit backend\.env — set JWT secrets, GEMINI_API_KEY, ADMIN_EMAIL
 
-```powershell
+# 3. Install & run
 npm install
 npm --prefix frontend install
 npm --prefix backend install
-```
-
-3. Configure environment variables:
-
-```powershell
-copy backend\.env.example backend\.env
-```
-
-Then update `backend/.env` with your actual API keys.
-
-> Important: Do not commit `backend/.env` or any secret credentials.
-
-## Development
-
-Start the frontend and backend together:
-
-```powershell
 npm run dev
 ```
 
-- Backend default URL: `http://localhost:5000`
-- Frontend URL: `http://localhost:5173` (or next available Vite port)
+- Frontend: http://localhost:5173
+- Backend: http://localhost:5000
+- WebSocket: ws://localhost:5000/ws
 
-## Production Build
-
-Build the frontend assets for deployment:
-
-```powershell
-npm run build
-```
-
-Start only the backend server:
+## Production (Docker)
 
 ```powershell
-npm run start
+docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-## Available Scripts
+Access via http://localhost (nginx → frontend + API proxy).
 
-- `npm run dev` — run backend and frontend concurrently
-- `npm run build` — build the frontend application
-- `npm run start` — start the backend server only
-- `npm run lint` — run frontend lint checks
+## API Endpoints
 
-## CI / GitHub Actions
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/health` | Health + DB/cache status |
+| `GET /api/ip/:ip` | IP intelligence (cached) |
+| `POST /api/ai/summary` | AI threat summary |
+| `GET /api/ai/models` | Available AI providers/models |
+| `POST /api/auth/register` | Register |
+| `POST /api/auth/login` | Login |
+| `GET /api/analytics/dashboard` | User/admin analytics |
+| `GET /api/admin/overview` | Admin panel data |
+| `POST /api/reports/export/pdf` | PDF export |
+| `WS /ws` | Live lookup activity stream |
 
-A GitHub Actions workflow is included at `.github/workflows/ci.yml`.
-It runs on `push` and `pull_request` for `main` and `master`, installs dependencies, lints the frontend, and builds the frontend.
+## Admin Setup
 
-## Environment Variables
+Set `ADMIN_EMAIL` in `backend/.env`. The first user to register with that email receives the `admin` role and can open **Admin Panel** from the hamburger menu.
 
-Use `backend/.env.example` to configure required secrets. Example:
+## Testing
 
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
+```powershell
+npm test
+npm --prefix backend test
 ```
 
-## Notes
+## Security Notes
 
-- Keep all API keys and secrets out of source control.
-- Use `.env` only for local development.
-- Commit `backend/.env.example`, not `backend/.env`.
-
-## Contribution Guidelines
-
-1. Create a new branch for your feature or fix.
-2. Open a pull request with a clear description.
-3. Ensure all lint and build checks pass before merging.
-
-For contribution details, see `CONTRIBUTING.md`.
+- Never commit `backend/.env`
+- Use strong `JWT_SECRET` / `JWT_REFRESH_SECRET` in production
+- Rotate API keys if exposed
 
 ## License
 
-This project is licensed under the MIT License. See `LICENSE` for details.
+MIT — see `LICENSE`.

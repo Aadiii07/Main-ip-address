@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, History, Clock, Home, Search, Globe, Trash2, Moon, Sun } from 'lucide-react';
+import { X, History, Clock, Home, Search, Globe, Trash2, Moon, Sun, LogIn, LogOut, User, Settings, Shield } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
-const HamburgerMenu = ({ isOpen, onClose, history, onHistoryClick, clearHistory, darkMode, toggleDarkMode }) => {
+const HamburgerMenu = ({ isOpen, onClose, history, onHistoryClick, clearHistory, darkMode, toggleDarkMode, onAuthClick, onProfileClick, onAdminClick }) => {
+  const { user, isAuthenticated, logout } = useAuth();
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -116,6 +118,49 @@ const HamburgerMenu = ({ isOpen, onClose, history, onHistoryClick, clearHistory,
                 </div>
               ) : (
                 <p className="text-sm text-slate-500 text-center py-6">No recent searches</p>
+              )}
+            </div>
+
+            {/* Account */}
+            <div className="p-4 border-t border-slate-200 dark:border-slate-700/50">
+              {isAuthenticated ? (
+                <>
+                  <div className="flex items-center gap-2 px-2 mb-2 text-sm text-slate-600 dark:text-slate-400">
+                    <User size={16} />
+                    <span className="truncate">{user?.email}</span>
+                  </div>
+                  <button
+                    onClick={() => { onProfileClick?.(); onClose(); }}
+                    className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700/30 text-slate-700 dark:text-slate-200 transition-colors mb-1"
+                  >
+                    <Settings size={18} className="text-brand-DEFAULT dark:text-brand-light" />
+                    <span className="font-medium">Profile Settings</span>
+                  </button>
+                  {user?.role === 'admin' && (
+                    <button
+                      onClick={() => { onAdminClick?.(); onClose(); }}
+                      className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700/30 text-slate-700 dark:text-slate-200 transition-colors mb-1"
+                    >
+                      <Shield size={18} className="text-brand-DEFAULT dark:text-brand-light" />
+                      <span className="font-medium">Admin Panel</span>
+                    </button>
+                  )}
+                  <button
+                    onClick={async () => { await logout(); onClose(); }}
+                    className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700/30 text-slate-700 dark:text-slate-200 transition-colors"
+                  >
+                    <LogOut size={18} className="text-brand-DEFAULT dark:text-brand-light" />
+                    <span className="font-medium">Sign Out</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={onAuthClick}
+                  className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700/30 text-slate-700 dark:text-slate-200 transition-colors"
+                >
+                  <LogIn size={18} className="text-brand-DEFAULT dark:text-brand-light" />
+                  <span className="font-medium">Sign In / Register</span>
+                </button>
               )}
             </div>
 

@@ -13,9 +13,21 @@ dist/
 .env
 .env.*
 
+# Local envs in services
+backend/.env
+frontend/.env
+
 # Editor
 .vscode/
 .DS_Store
 
 # Logs
 *.log
+
+# Build / test
+coverage
+build
+
+# Temp / cache
+.cache
+tmp

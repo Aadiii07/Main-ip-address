@@ -1,29 +1,37 @@
-const express = require('express');
-const cors = require('cors');
-const dotenv = require('dotenv');
+const http = require('http');
+const { loadEnv } = require('./config/loadEnv');
 
-dotenv.config();
+loadEnv();
 
-const app = express();
+const { ensureEnv } = require('./config/env');
+ensureEnv();
+
+const app = require('./app');
+const { connectDB } = require('./config/db');
+const { connectRedis } = require('./utils/redisClient');
+const { validateGeminiOnStartup } = require('./config/gemini');
+const { validateGroqOnStartup } = require('./config/groq');
+const { initWebSocket } = require('./websocket/ws.server');
+
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
-app.use(express.json());
+const start = async () => {
+  await connectDB();
+  await connectRedis();
+  await validateGroqOnStartup();
+  await validateGeminiOnStartup();
 
-// Routes
-const ipRoutes = require('./routes/ip.routes');
-const domainRoutes = require('./routes/domain.routes');
-const chatRoutes = require('./routes/chat.routes');
+  const server = http.createServer(app);
+  initWebSocket(server);
 
-app.use('/api/ip', ipRoutes);
-app.use('/api/domain', domainRoutes);
-app.use('/api/chat', chatRoutes);
+  server.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+    console.log(`WebSocket: ws://localhost:${PORT}/ws`);
+  });
+};
 
-// Health check endpoint
-app.get('/api/health', (req, res) => {
-  res.status(200).json({ status: 'ok', message: 'API is running' });
-});
+if (require.main === module) {
+  start();
+}
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+module.exports = { start };
