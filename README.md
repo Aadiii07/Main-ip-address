@@ -1,89 +1,95 @@
-# IP Address Finder
+docker compose up -d
+# IP Address – Intelligence
 
-Production-grade IP intelligence and cybersecurity analysis platform.
+AI-powered IP intelligence & cybersecurity SaaS platform.
 
-## Architecture
+## Description
 
-| Layer | Stack |
-|--------|--------|
-| Frontend | React, Vite, Tailwind, Leaflet, Recharts, Sonner |
-| Backend | Node.js, Express, MongoDB, Redis, WebSocket |
-| AI | Google Gemini + OpenAI (user-selectable) |
-| Deploy | Docker, nginx reverse proxy, GitHub Actions CI |
+IP Address – Intelligence provides deep, actionable insights about IP addresses and domains using multiple threat intelligence providers and AI summarization. Designed for security teams, SOCs, and developers, it bundles fast lookup, historical context, and automated reporting.
 
 ## Features
 
-- IP/domain intelligence with Redis caching
-- JWT auth (HTTP-only cookies + Bearer fallback)
-- AI threat summaries with provider/model switching
-- PDF report export
-- MongoDB saved reports & search history
-- API analytics dashboard
-- Admin panel & audit logging
-- WebSocket live lookup feed
-- Rate limiting, Helmet, request validation
+- AI threat analysis and human-readable summaries
+- VPN / proxy / TOR detection and risk scoring
+- AI chatbot for investigative queries
+- ElevenLabs voice assistant for spoken responses
+- Google Maps integration for geolocation visualization
+- JWT authentication with RBAC (admin/user)
+- Redis caching for high-performance lookups
+- Exportable PDF reports
+- WebSocket live activity feed
+- Docker-based development and production deployments
 
-## Quick Start (Development)
+## Tech Stack
 
-```powershell
-# 1. Infrastructure
-docker compose up -d
+- Frontend: React, Vite, Tailwind CSS
+- Backend: Node.js, Express
+- Databases: MongoDB, Redis
+- AI / Search: Gemini, Groq, ElevenLabs
+- Infrastructure: Docker, nginx
 
-# 2. Environment
-copy backend\.env.example backend\.env
-# Edit backend\.env — set JWT secrets, GEMINI_API_KEY, ADMIN_EMAIL
+## Screenshots
 
-# 3. Install & run
+Placeholder images (replace with real screenshots):
+
+- Screenshot 1 – Dashboard
+- Screenshot 2 – IP detail view
+- Screenshot 3 – Admin panel
+
+## Local Setup
+
+Prerequisites: `node` (16+), `npm`, `docker` (optional for containers)
+
+Frontend:
+
+```bash
+cd frontend
 npm install
-npm --prefix frontend install
-npm --prefix backend install
 npm run dev
 ```
 
-- Frontend: http://localhost:5173
-- Backend: http://localhost:5000
-- WebSocket: ws://localhost:5000/ws
+Backend:
 
-## Production (Docker)
-
-```powershell
-docker compose -f docker-compose.prod.yml up -d --build
+```bash
+cd backend
+npm install
+npm run dev
 ```
 
-Access via http://localhost (nginx → frontend + API proxy).
+Docker (optional):
 
-## API Endpoints
-
-| Endpoint | Description |
-|----------|-------------|
-| `GET /api/health` | Health + DB/cache status |
-| `GET /api/ip/:ip` | IP intelligence (cached) |
-| `POST /api/ai/summary` | AI threat summary |
-| `GET /api/ai/models` | Available AI providers/models |
-| `POST /api/auth/register` | Register |
-| `POST /api/auth/login` | Login |
-| `GET /api/analytics/dashboard` | User/admin analytics |
-| `GET /api/admin/overview` | Admin panel data |
-| `POST /api/reports/export/pdf` | PDF export |
-| `WS /ws` | Live lookup activity stream |
-
-## Admin Setup
-
-Set `ADMIN_EMAIL` in `backend/.env`. The first user to register with that email receives the `admin` role and can open **Admin Panel** from the hamburger menu.
-
-## Testing
-
-```powershell
-npm test
-npm --prefix backend test
+```bash
+docker compose up -d
 ```
 
-## Security Notes
+## Environment Variables
 
-- Never commit `backend/.env`
-- Use strong `JWT_SECRET` / `JWT_REFRESH_SECRET` in production
-- Rotate API keys if exposed
+Copy `backend/.env.example` to `backend/.env` and populate required keys.
+
+Key examples are in `backend/.env.example` (do not commit secrets).
+
+## Deployment
+
+Common platforms:
+
+- Vercel (frontend)
+- Railway / DigitalOcean / Heroku (backend)
+- MongoDB Atlas
+- Redis Cloud
+
+For Docker-based deploys, use `docker compose -f docker-compose.prod.yml up -d --build`.
+
+## Security
+
+- All secrets are stored in env files excluded from the repo (`.env`, `env.*`).
+- Role-Based Access Control and JWT protect admin and analytics routes.
+- Rotate API keys and use least-privilege provider accounts for secrets.
+
+## Contributing
+
+Please open issues or PRs. Keep secrets out of commits and sign commits if required by your org.
 
 ## License
 
-MIT — see `LICENSE`.
+See `LICENSE` for licensing details.
+
