@@ -116,10 +116,38 @@ export const speakSoft = async (text, { onStart, onEnd, onError } = {}) => {
   stopSoftSpeech();
   const session = speakingSession;
 
+  // Mobile Audio Unlock Hack
+  // We must trigger audio playback synchronously during the click event
+  // to get permission to play audio later (after the async API call).
+  const audio = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
+  audio.play().catch(() => {});
+  currentAudio = audio;
+
   try {
     const blob = await fetchElevenLabsAudio(text);
     if (session !== speakingSession) return;
-    playBlob(blob, session, { onStart, onEnd, onError });
+    
+    // Reuse the unlocked Audio element instead of creating a new one
+    const url = URL.createObjectURL(blob);
+    currentUrl = url;
+    
+    currentAudio.src = url;
+    currentAudio.onplay = () => onStart?.();
+    currentAudio.onended = () => {
+      if (session !== speakingSession) return;
+      releaseAudio();
+      onEnd?.();
+    };
+    currentAudio.onerror = () => {
+      if (session !== speakingSession) return;
+      onError?.();
+      onEnd?.();
+    };
+
+    currentAudio.play().catch(() => {
+      onError?.();
+      onEnd?.();
+    });
   } catch {
     if (session !== speakingSession) return;
     speakWithFallback(text, session, { onStart, onEnd, onError });

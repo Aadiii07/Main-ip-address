@@ -359,11 +359,11 @@ const Chatbot = ({ contextData }) => {
     : messages;
 
   const panelWidth = isExpanded
-    ? 'w-[92vw] md:w-[680px]'
-    : 'w-[92vw] md:w-[360px]';
+    ? 'w-[calc(100vw-2rem)] md:w-[680px]'
+    : 'w-[calc(100vw-2rem)] md:w-[360px]';
 
   return (
-    <div className="fixed bottom-6 right-6 z-[100] flex flex-col items-end">
+    <div className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-[100] flex flex-col items-end">
       <AnimatePresence>
         {isOpen && (
           <motion.div
