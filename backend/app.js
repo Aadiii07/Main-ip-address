@@ -37,6 +37,23 @@ app.use(
   })
 );
 app.use(requestLogger);
+
+// Auto-connect DB & Redis in serverless environment
+app.use(async (req, res, next) => {
+  try {
+    const { isDbReady, connectDB } = require('./config/db');
+    const { isCacheReady, connectRedis } = require('./utils/redisClient');
+    if (!isDbReady()) {
+      await connectDB();
+    }
+    if (!isCacheReady()) {
+      await connectRedis();
+    }
+  } catch (err) {
+    console.warn('[Serverless DB connect failed]:', err.message);
+  }
+  next();
+});
 app.use(
   cors({
     origin: (origin, callback) => {
