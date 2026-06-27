@@ -1,8 +1,9 @@
-import { Copy, Download, FileJson, Save, FileText } from 'lucide-react';
+import { Copy, FileJson, Save, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
 import { saveReport } from '../services/api';
 import { toPublicExportJson, formatCopyReport } from '../utils/reportExport';
+import { generatePdfReport } from '../utils/pdfExport';
 
 const ExportBar = ({ data, query }) => {
   const { isAuthenticated } = useAuth();
@@ -32,50 +33,16 @@ const ExportBar = ({ data, query }) => {
   };
 
   const downloadPdf = async () => {
-    const el = document.getElementById('ip-report-export');
-    if (!el) {
-      toast.error('Report content not found');
+    if (!data) {
+      toast.error('No report data found');
       return;
     }
-
+    const toastId = toast.loading('Generating PDF report…');
     try {
-      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-        import('html2canvas'),
-        import('jspdf'),
-      ]);
-
-      const canvas = await html2canvas(el, {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        backgroundColor: document.documentElement.classList.contains('dark') ? '#0f172a' : '#f8fafc',
-      });
-
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 8;
-      const contentWidth = pageWidth - margin * 2;
-      const imgHeight = (canvas.height * contentWidth) / canvas.width;
-
-      let heightLeft = imgHeight;
-      let position = margin;
-
-      pdf.addImage(imgData, 'PNG', margin, position, contentWidth, imgHeight);
-      heightLeft -= pageHeight - margin * 2;
-
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight + margin;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', margin, position, contentWidth, imgHeight);
-        heightLeft -= pageHeight - margin * 2;
-      }
-
-      pdf.save(`ip-report-${data?.ip || 'analysis'}.pdf`);
-      toast.success('PDF report downloaded');
+      await generatePdfReport(data);
+      toast.success('PDF report downloaded', { id: toastId });
     } catch (e) {
-      toast.error(e.message || 'PDF export failed');
+      toast.error(e.message || 'PDF export failed', { id: toastId });
     }
   };
 

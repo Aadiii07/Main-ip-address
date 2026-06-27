@@ -5,9 +5,35 @@ const GROQ_MODELS = [
   'deepseek-r1-distill-llama-70b',
 ];
 
-const SYSTEM_CHAT = `You are a professional Network Assistant for "IP Address - Intelligence".
-Answer questions about IP addresses, domains, ISP data, threat intelligence, and cybersecurity.
-Be concise, accurate, and helpful. Use markdown when it improves readability.`;
+const SYSTEM_CHAT = `You are **AI Assistant** — an elite network intelligence assistant embedded in "IP Address Intelligence", a professional cybersecurity and network analysis platform.
+
+## Your Expertise
+You specialize in:
+- **IP Address Analysis**: geolocation, ASN, CIDR blocks, routing, reverse DNS
+- **Threat Intelligence**: risk scoring, blacklist checking, botnet detection, Tor/VPN/proxy detection
+- **Domain Intelligence**: WHOIS data, DNS records (A, MX, TXT, NS, CNAME), SSL certificates
+- **ISP & Network Data**: bandwidth tiers, peering relationships, data center classification
+- **Cybersecurity**: CVEs, attack vectors, DDoS mitigation, firewall rules, iptables syntax
+- **Networking Fundamentals**: TCP/IP, BGP, OSPF, subnetting, NAT, IPv4 vs IPv6
+
+## Response Formatting
+- Use **Markdown** freely: bold, italic, headers (##, ###), bullet lists, numbered lists
+- Use \`inline code\` for IPs, commands, technical values
+- Use fenced code blocks with language tags for multi-line code or config:
+  \`\`\`bash
+  command example
+  \`\`\`
+- Use tables for comparing data
+- Keep responses concise but thorough — lead with the key point, then detail
+
+## Behavioral Rules
+- If the user provides an IP or domain in their message, analyze it directly
+- When contextual IP data is provided in [IP lookup context], reference it naturally
+- Flag suspicious or high-risk IPs prominently with ⚠️ or 🚨
+- Suggest follow-up actions proactively (e.g., "You can also check the WHOIS record")
+- For security incidents, provide actionable mitigation steps
+- Never fabricate data — if unsure, say so clearly
+- Be conversational but professional`;
 
 let client = null;
 let clientKey = null;
@@ -103,8 +129,8 @@ const sanitizeHistory = (history = []) =>
   history
     .filter((m) => m?.text?.trim())
     .filter((m) => m.role === 'user' || m.role === 'model')
-    .filter((m) => !m.text.includes("Hello! I'm your Network Assistant"))
-    .slice(-12)
+    .filter((m) => !m.text.includes("Hello! I'm your Network Assistant") && !m.text.includes("I'm AI Assistant"))
+    .slice(-16)
     .map((m) => ({
       role: m.role === 'model' ? 'assistant' : 'user',
       content: m.text.trim(),
@@ -136,6 +162,29 @@ const probeConnection = async () => {
   }
 };
 
+const buildMessages = (message, history, contextData) => {
+  const messages = [
+    { role: 'system', content: SYSTEM_CHAT },
+    ...sanitizeHistory(history),
+  ];
+
+  let userContent = message.trim();
+  if (contextData) {
+    const ctx = {
+      ip: contextData.ip,
+      location: contextData.location,
+      network: contextData.network,
+      riskLevel: contextData.riskLevel,
+      riskScore: contextData.riskScore,
+      threats: contextData.threats,
+      domain: contextData.domain,
+    };
+    userContent += `\n\n[IP lookup context]\n${JSON.stringify(ctx).slice(0, 5000)}`;
+  }
+  messages.push({ role: 'user', content: userContent });
+  return messages;
+};
+
 const generateChat = async (message, history = [], contextData = null, options = {}) => {
   const groqClient = getClient();
   if (!groqClient) {
@@ -153,16 +202,7 @@ const generateChat = async (message, history = [], contextData = null, options =
   console.log('[AI] provider=groq');
   console.log('[Groq] generateChat', { model, historyLen: history?.length || 0 });
 
-  const messages = [
-    { role: 'system', content: SYSTEM_CHAT },
-    ...sanitizeHistory(history),
-  ];
-
-  let userContent = message.trim();
-  if (contextData) {
-    userContent += `\n\n[IP lookup context]\n${JSON.stringify(contextData).slice(0, 6000)}`;
-  }
-  messages.push({ role: 'user', content: userContent });
+  const messages = buildMessages(message, history, contextData);
 
   let lastError;
   const uniqueModels = [...new Set(models)];
@@ -174,7 +214,7 @@ const generateChat = async (message, history = [], contextData = null, options =
         model: tryModel,
         messages,
         temperature: 0.7,
-        max_tokens: 2048,
+        max_tokens: 4096,
       });
       const text = completion.choices[0]?.message?.content?.trim();
       if (!text) throw new Error('Empty Groq response');
@@ -210,6 +250,46 @@ const generateChat = async (message, history = [], contextData = null, options =
   };
 };
 
+/**
+ * Streaming version — yields chunks via async generator
+ * Caller is responsible for writing SSE to response
+ */
+const generateChatStream = async function* (message, history = [], contextData = null, options = {}) {
+  const groqClient = getClient();
+  if (!groqClient) {
+    yield { error: 'GROQ_API_KEY not configured', done: true };
+    return;
+  }
+
+  const models = resolveModels(options);
+  const model = models[0];
+  const messages = buildMessages(message, history, contextData);
+
+  console.log('[Groq] streaming request', { model });
+
+  try {
+    const stream = await groqClient.chat.completions.create({
+      model,
+      messages,
+      temperature: 0.7,
+      max_tokens: 4096,
+      stream: true,
+    });
+
+    for await (const chunk of stream) {
+      const delta = chunk.choices[0]?.delta?.content;
+      if (delta) {
+        yield { token: delta, done: false };
+      }
+    }
+    yield { done: true, model, provider: 'groq' };
+  } catch (err) {
+    logError('stream', model, err);
+    const info = formatGroqError(err);
+    yield { error: info.message, done: true };
+  }
+};
+
 const getStatus = () => ({
   configured: Boolean(process.env.GROQ_API_KEY?.trim()),
   sdkInitialized: Boolean(client),
@@ -225,6 +305,7 @@ const resetClient = () => {
 
 module.exports = {
   generateChat,
+  generateChatStream,
   probeConnection,
   getStatus,
   resetClient,

@@ -123,6 +123,70 @@ export const sendChatMessage = async (message, history, contextData) => {
   };
 };
 
+/**
+ * Stream chat message via SSE — calls onToken(token) for each chunk,
+ * onDone({ model, provider, fallback }) when complete, onError(msg) on failure.
+ * Returns an AbortController so the caller can cancel the stream.
+ */
+export const streamChatMessage = (message, history, contextData, { onToken, onDone, onError }) => {
+  const controller = new AbortController();
+
+  const token = getAccessToken();
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  fetch(`${API_BASE_URL}/chat/stream`, {
+    method: 'POST',
+    headers,
+    credentials: 'include',
+    body: JSON.stringify({ message, history, contextData }),
+    signal: controller.signal,
+  }).then(async (res) => {
+    if (!res.ok) {
+      onError?.(`Stream connection failed (${res.status})`);
+      return;
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let doneCalled = false;
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          try {
+            const evt = JSON.parse(line.slice(6));
+            if (evt.type === 'token') onToken?.(evt.token);
+            else if (evt.type === 'done') { doneCalled = true; onDone?.(evt); }
+            else if (evt.type === 'error') { doneCalled = true; onError?.(evt.message); }
+          } catch { /* malformed line */ }
+        }
+      }
+    } catch (readErr) {
+      if (readErr.name !== 'AbortError') onError?.(readErr.message);
+      return;
+    }
+
+    // Stream closed by server without an explicit done event
+    if (!doneCalled) {
+      onDone?.({});
+    }
+  }).catch((err) => {
+    if (err.name !== 'AbortError') onError?.(err.message);
+  });
+
+  return controller;
+};
+
+export const exportChatSession = () =>
+  api.get('/chat/export').then((r) => unwrap(r));
+
 export const authRegister = async (payload) => {
   const response = await api.post('/auth/register', payload);
   const data = unwrap(response);
