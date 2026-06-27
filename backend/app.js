@@ -1,6 +1,9 @@
 const { loadEnv } = require('./config/loadEnv');
 loadEnv();
 
+const { ensureEnv } = require('./config/env');
+ensureEnv();
+
 const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
@@ -33,7 +36,7 @@ app.set('trust proxy', 1);
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
-    contentSecurityPolicy: process.env.NODE_ENV === 'production' ? undefined : false,
+    contentSecurityPolicy: false,
   })
 );
 app.use(requestLogger);
@@ -57,8 +60,16 @@ app.use(async (req, res, next) => {
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      // Allow same-origin requests (no origin header)
+      if (!origin) return callback(null, true);
+      // Allow configured origins
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+      // Allow localhost dev
       if (/^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) {
+        return callback(null, true);
+      }
+      // Allow Vercel preview/production URLs
+      if (/\.vercel\.app$/.test(origin)) {
         return callback(null, true);
       }
       callback(new Error('Not allowed by CORS'));
@@ -91,3 +102,4 @@ app.use(notFound);
 app.use(errorHandler);
 
 module.exports = app;
+

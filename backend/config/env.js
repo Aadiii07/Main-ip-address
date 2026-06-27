@@ -30,10 +30,7 @@ let validated = null;
 const ensureEnv = () => {
   const parsed = envSchema.safeParse(process.env);
   if (!parsed.success) {
-    console.error('Environment validation failed:', parsed.error.flatten().fieldErrors);
-    if (process.env.NODE_ENV === 'production') {
-      process.exit(1);
-    }
+    console.warn('Environment validation warnings:', parsed.error.flatten().fieldErrors);
   }
 
   validated = parsed.success
