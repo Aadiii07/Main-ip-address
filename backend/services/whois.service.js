@@ -1,9 +1,17 @@
-const whoiser = require('whoiser');
+let whoiserInstance = null;
+const getWhoiser = async () => {
+  if (!whoiserInstance) {
+    const mod = await import('whoiser');
+    whoiserInstance = mod.default || mod;
+  }
+  return whoiserInstance;
+};
 
 const lookupWhois = async (domain) => {
   const cleanDomain = domain.replace(/^https?:\/\//, '').split('/')[0];
 
   try {
+    const whoiser = await getWhoiser();
     const result = await whoiser.domain(cleanDomain);
     const entry = result[cleanDomain] || Object.values(result)[0] || {};
 
@@ -39,3 +47,4 @@ const lookupWhois = async (domain) => {
 };
 
 module.exports = { lookupWhois };
+
