@@ -9,12 +9,34 @@
     "start": "npm --prefix backend run start",
     "lint": "npm --prefix frontend run lint",
     "test": "npm --prefix backend test",
-    "test:backend": "npm --prefix backend test"
+    "test:backend": "npm --prefix backend test",
+    "vercel-install": "npm install && cd backend && npm install && cd ../frontend && npm install"
   },
   "devDependencies": {
     "concurrently": "^8.2.0"
   },
   "dependencies": {
-    "redis": "^5.12.1"
+    "@google/genai": "^1.51.0",
+    "@google/generative-ai": "^0.24.1",
+    "axios": "^1.16.0",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.5.2",
+    "express-validator": "^7.3.2",
+    "groq-sdk": "^1.2.0",
+    "helmet": "^8.2.0",
+    "ioredis": "^5.10.1",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.6.2",
+    "morgan": "^1.10.1",
+    "openai": "^6.39.0",
+    "pdfkit": "^0.18.0",
+    "redis": "^5.12.1",
+    "whoiser": "^2.0.0-beta.10",
+    "ws": "^8.20.1",
+    "zod": "^4.4.3"
   }
 }
